@@ -2,6 +2,19 @@ import cv2
 from ultralytics import YOLO
 from sort import Sort  # tracking library
 
+RESTRICTED_ZONE = (100, 100, 400, 400)
+
+def is_inside_zone(x1, y1, x2, y2, zone):
+    zx1, zy1, zx2, zy2 = zone
+
+    # Check if center point of person is inside zone
+    cx = (x1 + x2) / 2
+    cy = (y1 + y2) / 2
+
+    return (zx1 <= cx <= zx2) and (zy1 <= cy <= zy2)
+
+
+
 def main():
     # Load YOLOv8 model
     model = YOLO("yolov8n.pt")
@@ -41,13 +54,14 @@ def main():
         # Draw tracked objects
         for t in tracked:
             x1, y1, x2, y2, track_id = t
-
+            
+            # Draw tracked person
+            
             cv2.rectangle(frame,
                           (int(x1), int(y1)),
                           (int(x2), int(y2)),
-                          (255, 0, 0),
-                          2)
-
+                          (255, 0, 0), 2)
+            
             cv2.putText(frame,
                         f"ID {int(track_id)}",
                         (int(x1), int(y1) - 10),
@@ -55,6 +69,22 @@ def main():
                         0.7,
                         (255, 0, 0),
                         2)
+            # 🔥 Check intrusion
+            if is_inside_zone(x1, y1, x2, y2, RESTRICTED_ZONE):
+                cv2.putText(frame,
+                            "INTRUSION DETECTED!",
+                            (int(x1), int(y1) - 40),
+                            cv2.FONT_HERSHEY_SIMPLEX,
+                            0.8,
+                            (0, 0, 255), 3)
+                print(f"🚨 ALERT: Person ID {track_id} entered the restricted zone!")
+        
+        # Draw restricted zone
+        zx1, zy1, zx2, zy2 = RESTRICTED_ZONE
+        cv2.rectangle(frame, (zx1, zy1), (zx2, zy2), (0, 0, 255), 2)
+        cv2.putText(frame, "Restricted Area", (zx1, zy1 - 10),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0, 0, 255), 2)
+            
 
         cv2.imshow("Smart Surveillance v2 (Tracking)", frame)
 
