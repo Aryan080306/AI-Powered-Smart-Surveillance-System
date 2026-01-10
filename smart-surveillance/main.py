@@ -35,7 +35,10 @@ def main():
         if not ret:
             break
 
-        results = model(frame, verbose=False)
+        # Convert frame to RGB (YOLO expects RGB)
+        rgb_frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+        results = model(rgb_frame, verbose=False)
+
 
         detections = []  # list of [x1, y1, x2, y2, confidence]
 
